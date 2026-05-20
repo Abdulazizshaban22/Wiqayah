@@ -1,0 +1,257 @@
+openapi: 3.1.0
+info:
+  title: Wiqayah Decision OS Extensions
+  version: 13.0.0
+  description: |
+    New endpoints for **Matrix Builder + Decision Trace** and **Unified Evidence Packs**.
+    Auth model: Bearer JWT (same as core Wiqayah API).
+servers:
+  - url: /api
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    MatrixBuildRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        site_id: { type: [string, "null"] }
+        title: { type: string }
+        sectors:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              weight: { type: number, default: 1 }
+            required: [id, name]
+        criteria:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              weight: { type: number, default: 1 }
+              scale: { type: number, default: 5 }
+            required: [id, name]
+        options:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              label: { type: string }
+              impacts:
+                type: object
+                additionalProperties:
+                  type: object
+                  additionalProperties:
+                    type: number
+            required: [id, label]
+      required: [title, sectors, criteria, options]
+    TraceAppendRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        event_type: { type: string }
+        payload: { type: object, default: {} }
+      required: [event_type]
+    DecisionCreateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        matrix_id: { type: [string, "null"] }
+        site_id: { type: [string, "null"] }
+        selected_option_id: { type: string }
+        rationale: { type: string }
+      required: [selected_option_id]
+    EvidenceGenerateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        kind: { type: string, enum: [report, decision, intervention] }
+        ref_type:
+          type: string
+          enum: [report, hia, drill, matrix, decision, case, workorder, asset, site]
+        ref_id: { type: string }
+        title: { type: string }
+        meta: { type: object, default: {} }
+      required: [kind, ref_type, ref_id]
+security:
+  - bearerAuth: []
+paths:
+  /matrix/build:
+    post:
+      summary: Build & score a decision matrix (Matrix Builder)
+      description: Creates a DecisionMatrix, computes weighted scores, and creates DecisionTrace events (create + score).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MatrixBuildRequest' }
+      responses:
+        "200":
+          description: OK
+  /matrix/{matrix_id}:
+    get:
+      summary: Get a decision matrix
+      parameters:
+        - in: path
+          name: matrix_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+  /matrix/{matrix_id}/trace:
+    get:
+      summary: List matrix trace events
+      parameters:
+        - in: path
+          name: matrix_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+    post:
+      summary: Append matrix trace event
+      parameters:
+        - in: path
+          name: matrix_id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TraceAppendRequest' }
+      responses:
+        "200": { description: OK }
+  /matrix/{matrix_id}/submit:
+    post:
+      summary: Submit matrix
+      parameters:
+        - in: path
+          name: matrix_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+  /matrix/{matrix_id}/approve:
+    post:
+      summary: Approve matrix (reviewer+)
+      parameters:
+        - in: path
+          name: matrix_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+  /decisions:
+    post:
+      summary: Create a decision from a matrix
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DecisionCreateRequest' }
+      responses:
+        "200": { description: OK }
+  /decisions/{decision_id}:
+    get:
+      summary: Get a decision
+      parameters:
+        - in: path
+          name: decision_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+  /decisions/{decision_id}/trace:
+    get:
+      summary: List decision trace events
+      parameters:
+        - in: path
+          name: decision_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+    post:
+      summary: Append decision trace event
+      parameters:
+        - in: path
+          name: decision_id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TraceAppendRequest' }
+      responses:
+        "200": { description: OK }
+  /decisions/{decision_id}/submit:
+    post:
+      summary: Submit decision
+      parameters:
+        - in: path
+          name: decision_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+  /decisions/{decision_id}/approve:
+    post:
+      summary: Approve decision (reviewer+)
+      parameters:
+        - in: path
+          name: decision_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+  /evidence/packs/generate:
+    post:
+      summary: Generate unified Evidence Pack (PDF + JSON + SHA256)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EvidenceGenerateRequest' }
+      responses:
+        "200": { description: OK }
+  /evidence/packs/{pack_id}:
+    get:
+      summary: Evidence Pack metadata
+      parameters:
+        - in: path
+          name: pack_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+  /evidence/packs/{pack_id}.json:
+    get:
+      summary: Download evidence JSON
+      parameters:
+        - in: path
+          name: pack_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+  /evidence/packs/{pack_id}.pdf:
+    get:
+      summary: Download evidence PDF
+      parameters:
+        - in: path
+          name: pack_id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }

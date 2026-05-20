@@ -1,0 +1,83 @@
+{
+  "realm": "wiqayah",
+  "enabled": true,
+  "displayName": "Wiqayah",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "defaultRole": {
+    "name": "viewer",
+    "description": "Default role"
+  },
+  "roles": {
+    "realm": [
+      {
+        "name": "viewer",
+        "description": "Role: viewer"
+      },
+      {
+        "name": "contractor",
+        "description": "Role: contractor"
+      },
+      {
+        "name": "field",
+        "description": "Role: field"
+      },
+      {
+        "name": "architect",
+        "description": "Role: architect"
+      },
+      {
+        "name": "planner",
+        "description": "Role: planner"
+      },
+      {
+        "name": "heritage",
+        "description": "Role: heritage"
+      },
+      {
+        "name": "reviewer",
+        "description": "Role: reviewer"
+      },
+      {
+        "name": "ops",
+        "description": "Role: ops"
+      },
+      {
+        "name": "admin",
+        "description": "Role: admin"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "wiqayah-web",
+      "name": "Wiqayah Web",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/*",
+        "http://127.0.0.1:3000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000"
+      ]
+    },
+    {
+      "clientId": "wiqayah-api",
+      "name": "Wiqayah API",
+      "enabled": true,
+      "bearerOnly": true,
+      "protocol": "openid-connect"
+    }
+  ]
+}

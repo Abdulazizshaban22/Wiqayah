@@ -1,0 +1,10 @@
+{
+  "name": "wiqayah-contracts",
+  "private": true,
+  "devDependencies": {
+    "@stoplight/spectral-cli": "^6.13.1"
+  },
+  "scripts": {
+    "lint": "spectral lint --fail-severity error ../../docs/specs/wiqayah_openapi_decision_os_v13.yaml"
+  }
+}

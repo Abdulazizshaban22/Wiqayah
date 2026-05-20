@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wiqayah:tool:wiqayah.decision_create",
+  "title": "wiqayah.decision_create",
+  "description": "Create a Decision derived from a matrix (selected option + rationale).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "matrix_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "site_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "selected_option_id": {
+      "type": "string"
+    },
+    "rationale": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "selected_option_id"
+  ]
+}

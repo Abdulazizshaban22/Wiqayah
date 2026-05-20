@@ -1,0 +1,25 @@
+# --- REQUIRED ---
+aws_region       = "me-central-1"
+project_name     = "wiqayah-os"
+environment      = "prod"
+
+domain_name      = "wiqayah.example.com"
+certificate_arn  = "arn:aws:acm:me-central-1:123456789012:certificate/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+
+vpc_id            = "vpc-xxxxxxxx"
+public_subnet_ids = ["subnet-aaaaaaa", "subnet-bbbbbbb"]
+private_subnet_ids = ["subnet-ccccccc", "subnet-ddddddd"]
+
+# If you don't have private subnets, you can reuse public_subnet_ids and set:
+# assign_public_ip = true
+
+# --- DB ---
+db_username = "wiqayah"
+# Use a strong password (keep it out of git)
+db_password = "REPLACE_ME_STRONG_PASSWORD"
+db_name     = "wiqayah"
+
+# --- Optional ---
+# image_tag = "v1.0.0"
+# cors_allow_origins = "https://wiqayah.example.com"
+# internal_shared_secret = "REPLACE_ME_INTERNAL"

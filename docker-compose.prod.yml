@@ -1,0 +1,192 @@
+name: wiqayah-hip-prod
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${POSTGRES_SUPERUSER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERPASS:?set POSTGRES_SUPERPASS}
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # init script is rendered at runtime from env secrets
+      - ./infra/postgres/initdb/01-create-dbs.rendered.sql:/docker-entrypoint-initdb.d/01-create-dbs.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_SUPERUSER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # Keycloak dedicated database (Production+ hardening)
+  keycloak_db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${KC_DB_USER:-keycloak}
+      POSTGRES_PASSWORD: ${KC_DB_PASS:?set KC_DB_PASS}
+      POSTGRES_DB: ${KC_DB:-keycloak}
+    volumes:
+      - kc_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${KC_DB_USER:-keycloak}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  keycloak:
+    build:
+      context: ./infra/keycloak
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak_db:5432/${KC_DB:-keycloak}
+      KC_DB_USERNAME: ${KC_DB_USER:-keycloak}
+      KC_DB_PASSWORD: ${KC_DB_PASS:?set KC_DB_PASS}
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_PROXY_HEADERS: xforwarded
+      KC_PROXY: edge
+      KC_HOSTNAME: ${KEYCLOAK_HOSTNAME:?set KEYCLOAK_HOSTNAME}
+      KC_HOSTNAME_STRICT: "true"
+      KC_HOSTNAME_STRICT_HTTPS: "true"
+    depends_on:
+      keycloak_db:
+        condition: service_healthy
+    expose:
+      - "8080"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    expose:
+      - "1883"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  api:
+    build:
+      context: ./services/api
+    environment:
+      DB_SCHEMA_MODE: prod
+      POSTGRES_DB: ${APP_DB:-wiqayah}
+      POSTGRES_USER: ${APP_DB_USER:-wiqayah}
+      POSTGRES_PASSWORD: ${APP_DB_PASS:?set APP_DB_PASS}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      # Public issuer should be the reverse-proxied URL
+      OIDC_ISSUER_URL: ${PUBLIC_BASE_URL}/auth/realms/${KEYCLOAK_REALM:-wiqayah}
+      OIDC_DISCOVERY_URL: http://keycloak:8080/auth/realms/${KEYCLOAK_REALM:-wiqayah}
+      OIDC_JWKS_URL: http://keycloak:8080/auth/realms/${KEYCLOAK_REALM:-wiqayah}/protocol/openid-connect/certs
+      INTERNAL_SHARED_SECRET: ${INTERNAL_SHARED_SECRET:?set INTERNAL_SHARED_SECRET}
+      ENABLE_DEV_SEED: "false"
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:?set CORS_ALLOW_ORIGINS}
+      STORAGE_DIR: /data/uploads
+      METRICS_ENABLED: "true"
+      METRICS_PROTECT: "true"
+      INTERNAL_INGEST_RATE_LIMIT: "120/second"
+    volumes:
+      - ${UPLOADS_HOST_DIR:-./data/uploads}:/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    expose:
+      - "8000"
+    user: "10001:10001"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  worker:
+    build:
+      context: ./services/worker
+    environment:
+      MQTT_BROKER: mosquitto
+      MQTT_PORT: 1883
+      MQTT_TOPIC_PREFIX: wiqayah/obs
+      API_INTERNAL_BASE: http://api:8000
+      INTERNAL_SHARED_SECRET: ${INTERNAL_SHARED_SECRET:?set INTERNAL_SHARED_SECRET}
+      METRICS_ENABLED: "true"
+      WORKER_METRICS_PORT: 9100
+      MQTT_QOS: 1
+    depends_on:
+      - mosquitto
+      - api
+    user: "10001:10001"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        NEXT_PUBLIC_API_BASE: ${PUBLIC_BASE_URL}
+        NEXT_PUBLIC_KEYCLOAK_URL: ${PUBLIC_BASE_URL}/auth
+        NEXT_PUBLIC_KEYCLOAK_REALM: ${KEYCLOAK_REALM:-wiqayah}
+        NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: ${KEYCLOAK_WEB_CLIENT_ID:-wiqayah-web}
+        NEXT_PUBLIC_ENABLE_DEV_SEED: "false"
+    depends_on:
+      - api
+      - keycloak
+    expose:
+      - "3000"
+    user: "10001:10001"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  nginx:
+    build:
+      context: ./infra/nginx
+    depends_on:
+      - web
+      - api
+      - keycloak
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/nginx/certs:/etc/nginx/certs:ro
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  # Optional observability stack
+  prometheus:
+    image: prom/prometheus:v2.50.1
+    profiles: ["observability"]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/metrics_token:/etc/prometheus/metrics_token:ro
+    depends_on:
+      - api
+      - worker
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  kc_pgdata:

@@ -1,0 +1,8 @@
+ui_page,tools,minimum_role,notes
+Map Workspace,(existing map endpoints),viewer,Explore layers + sites + assets
+Matrix Builder,wiqayah.matrix_build; wiqayah.trace_append,planner,Create/score matrix; annotate trace
+Decision Page,wiqayah.decision_create; wiqayah.trace_append,planner,Choose option + rationale; audit trace
+Evidence Pack Factory,wiqayah.evidence_pack_generate,planner,Generate PDF/JSON pack
+Approvals,POST /matrix/{id}/approve; POST /decisions/{id}/approve,reviewer,Formal approvals
+Offline GIS Packs,(existing /gis/packs endpoints),ops,Publish PMTiles packs + style bundles
+Governance,GET /gov/* endpoints,viewer,Reports/HIA/Drills registry

@@ -1,0 +1,9 @@
+docker-compose.yml	OK
+.env.example	OK
+GO_LIVE_READY.md	OK
+RELEASE_NOTES_HIP_v1_1_0.md	OK
+DEPLOYMENT_HIP_v1_1_0.md	OK
+services/api/requirements.txt	OK
+services/api/alembic/versions/0008_ai_v1_output_registry.py	OK
+services/api/app/routers/ai_v1.py	OK
+services/api/app/models_ai_v1.py	OK

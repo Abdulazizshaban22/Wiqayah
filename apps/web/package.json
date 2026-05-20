@@ -1,0 +1,23 @@
+{
+  "name": "wiqayah-web",
+  "private": true,
+  "version": "11.0.0",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "next": "14.2.5",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "leaflet": "1.9.4",
+    "react-leaflet": "4.2.1",
+    "supercluster": "^8.0.1",
+    "leaflet.heat": "^0.2.0",
+    "maplibre-gl": "^4.0.2",
+    "pmtiles": "^4.3.2",
+    "keycloak-js": "^25.0.0"
+  }
+}

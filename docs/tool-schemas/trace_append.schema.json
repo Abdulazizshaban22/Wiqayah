@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wiqayah:tool:wiqayah.trace_append",
+  "title": "wiqayah.trace_append",
+  "description": "Append a DecisionTrace event to a matrix or decision.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "ref_type": {
+      "type": "string",
+      "enum": [
+        "matrix",
+        "decision"
+      ]
+    },
+    "ref_id": {
+      "type": "string"
+    },
+    "event_type": {
+      "type": "string"
+    },
+    "payload": {
+      "type": "object",
+      "default": {}
+    }
+  },
+  "required": [
+    "ref_type",
+    "ref_id",
+    "event_type"
+  ]
+}

@@ -1,0 +1,95 @@
+# Wiqayah OS — Official Monorepo (v1)
+
+هذا الريبو هو **منتج واحد رسمي** لمنظومة **Wiqayah OS** — مرتب وواضح ويحتوي كل ما يلزم للتشغيل والتطوير والنشر.
+
+## المحتوى
+- **apps/web**: واجهة المستخدم (Next.js) — خرائط، قرارات، Evidence Packs، عمليات التشغيل.
+- **services/api**: Backend (FastAPI + PostGIS) — Decision OS + Governance v10 (Consent/Audit/Exports) + GIS Packs.
+- **services/worker**: معالجة خلفية + Ingest (MQTT) مع حماية Internal Token.
+- **infra/**:
+  - **keycloak**: IAM (OIDC) — Realm + Clients + Roles + Dockerfile (import realm).
+  - **terraform**: نشر AWS ECS/Fargate + ALB + RDS + EFS.
+  - **mosquitto**: إعداد MQTT للتطوير المحلي.
+- **observability/**: مكدس مراقبة محلي (اختياري).
+- **docs/**: معمارية، OpenAPI، RBAC، حوكمة PDPL/Consent، Runbooks.
+
+---
+
+## تشغيل محلي (Local Dev)
+### المتطلبات
+- Docker + Docker Compose
+
+### تشغيل
+```bash
+cp .env.example .env
+make dev
+```
+
+### الروابط
+- Web: http://localhost:3000
+- API Docs: http://localhost:8000/docs
+- Keycloak: http://localhost:8080/auth
+
+### أول مرة تشغل (إنشاء مستخدم)
+- افتح Keycloak Admin Console: `http://localhost:8080/auth`
+- سجل دخول: user `admin` / pass `admin`
+- من Realm اختر: `wiqayah`
+- Users -> Add user: أنشئ مستخدم (مثال: wiqayah-admin)
+- Credentials: اضبط Password (غير مؤقت)
+- Role mappings: أضف Realm Role `admin`
+- بعدها افتح Web وسجل دخول
+
+### أول مرة تشغل (إنشاء مستخدم)
+- افتح Keycloak Admin Console: `http://localhost:8080/auth`
+- سجل دخول: user `admin` / pass `admin`
+- من Realm اختر: `wiqayah`
+- Users -> Add user: أنشئ مستخدم (مثال: wiqayah-admin)
+- Credentials: اضبط Password (غير مؤقت)
+- Role mapping: أضف Realm Role `admin` (وأي Roles أخرى تحتاجها)
+- بعدها افتح Web وسجل دخول بنفس المستخدم
+
+### أول مرة تشغل (إنشاء مستخدم)
+- ادخل Admin Console: `http://localhost:8080/auth` (user: `admin`, pass: `admin`)
+- اختر Realm: `wiqayah`
+- Users -> Create user -> عيّن username/email -> Save
+- Credentials -> Set password (Temporary=OFF)
+- Role mapping -> Assign role: `admin` (على الأقل)
+- بعدها افتح Web على `http://localhost:3000` وسجل بنفس المستخدم.
+
+
+### إنشاء مستخدم أول مرة (Local)
+1) افتح لوحة Keycloak (Admin Console)
+   - http://localhost:8080/auth (User: admin / Pass: admin)
+2) اختر Realm: **wiqayah** (أعلى اليسار)
+3) Users → Add user → اكتب Username (مثلاً: wiqayah-admin) → Save
+4) Credentials → Set password (Temporary = OFF)
+5) Role mapping:
+   - Realm roles → أضف role: **admin** (وأي أدوار ثانية تحتاجها)
+6) افتح Web وسجّل دخول بنفس المستخدم: http://localhost:3000
+
+> **ملاحظة مهمة (Local Dev + Docker):**
+> توكن Keycloak من المتصفح يكون `iss` = `http://localhost:8080/auth/realms/wiqayah`.
+> لذلك نضبط `OIDC_ISSUER_URL` على localhost، ونضبط `OIDC_DISCOVERY_URL`/`OIDC_JWKS_URL` على `http://keycloak:8080/...` داخل شبكة Docker.
+
+---
+
+## الأمن والهوية (OIDC)
+- النظام يعتمد **OIDC/JWKS فقط** (Keycloak).
+- Roles موجودة في realm ويمكن ربطها مع RBAC داخل الـ API.
+- محليًا: لأن Keycloak يُصدر Tokens بـ issuer = localhost، والـ API داخل Docker يحتاج يصل Keycloak عبر اسم الخدمة، استخدمنا:
+  - `OIDC_ISSUER_URL=http://localhost:8080/auth/realms/wiqayah`
+  - `OIDC_JWKS_URL=http://keycloak:8080/auth/realms/wiqayah/protocol/openid-connect/certs`
+
+مستند مفيد: `docs/runbooks/AUTH_OIDC_MIGRATION.md`
+
+---
+
+## النشر على AWS (ECS/Fargate)
+حزمة Terraform جاهزة داخل:
+- `infra/terraform`
+
+اقرأ:
+- `infra/terraform/README.md`
+- `docs/DEPLOY_ECS.md`
+
+> ملاحظة: أول نشر عبر Terraform ينشئ البنية و ECR. بعد ذلك يتم بناء الصور ودفعها إلى ECR ثم **Force New Deployment** لتشغيل الخدمات.

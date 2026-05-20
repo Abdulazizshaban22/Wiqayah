@@ -1,0 +1,47 @@
+{
+  "realm": "wiqayah",
+  "enabled": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "admin",
+        "description": "Platform admin"
+      },
+      {
+        "name": "researcher",
+        "description": "Research/Academy role"
+      },
+      {
+        "name": "investor",
+        "description": "Investor/Marketplace role"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "wiqayah-citizen-ios",
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "wiqayah://oauth-callback*"
+      ],
+      "webOrigins": [
+        "*"
+      ],
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "oauth2.device.authorization.grant.enabled": "false"
+      },
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "roles",
+        "offline_access"
+      ]
+    }
+  ]
+}

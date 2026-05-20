@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wiqayah:tool:wiqayah.evidence_pack_generate",
+  "title": "wiqayah.evidence_pack_generate",
+  "description": "Generate a unified evidence pack (PDF+JSON) for decision/report/intervention and persist it with SHA256.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "report",
+        "decision",
+        "intervention"
+      ]
+    },
+    "ref_type": {
+      "type": "string",
+      "enum": [
+        "report",
+        "hia",
+        "drill",
+        "matrix",
+        "decision",
+        "case",
+        "workorder",
+        "asset",
+        "site"
+      ]
+    },
+    "ref_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "meta": {
+      "type": "object",
+      "default": {}
+    }
+  },
+  "required": [
+    "kind",
+    "ref_type",
+    "ref_id"
+  ]
+}

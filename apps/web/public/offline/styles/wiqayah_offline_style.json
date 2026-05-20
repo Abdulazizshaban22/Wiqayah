@@ -1,0 +1,87 @@
+{
+  "version": 8,
+  "name": "Wiqayah Offline Style",
+  "glyphs": "/offline/glyphs/{fontstack}/{range}.pbf",
+  "sprite": "/offline/sprites/v3/light",
+  "sources": {
+    "basemap": {
+      "type": "vector",
+      "url": "pmtiles://LOCAL_PM_URL"
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#0b0f14"
+      }
+    },
+    {
+      "id": "water",
+      "source": "basemap",
+      "source-layer": "water",
+      "type": "fill",
+      "paint": {
+        "fill-color": "#0f2434"
+      }
+    },
+    {
+      "id": "landuse",
+      "source": "basemap",
+      "source-layer": "landuse",
+      "type": "fill",
+      "paint": {
+        "fill-color": "#111922"
+      }
+    },
+    {
+      "id": "roads",
+      "source": "basemap",
+      "source-layer": "transportation",
+      "type": "line",
+      "paint": {
+        "line-color": "#2b3b4e",
+        "line-width": 1
+      }
+    },
+    {
+      "id": "buildings",
+      "source": "basemap",
+      "source-layer": "building",
+      "type": "fill",
+      "paint": {
+        "fill-color": "#182230",
+        "fill-opacity": 0.7
+      }
+    },
+    {
+      "id": "places",
+      "source": "basemap",
+      "source-layer": "place",
+      "type": "symbol",
+      "layout": {
+        "text-field": [
+          "coalesce",
+          [
+            "get",
+            "name:ar"
+          ],
+          [
+            "get",
+            "name"
+          ],
+          [
+            "get",
+            "name_en"
+          ],
+          ""
+        ],
+        "text-size": 12
+      },
+      "paint": {
+        "text-color": "#cfe3ff"
+      }
+    }
+  ]
+}

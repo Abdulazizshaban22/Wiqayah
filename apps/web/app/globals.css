@@ -1,0 +1,24 @@
+/* leaflet */
+@import 'leaflet/dist/leaflet.css';
+
+:root { --bg:#0b0f14; --card:#111827; --muted:#94a3b8; --txt:#e5e7eb; --accent:#22c55e; --warn:#f59e0b; --crit:#ef4444; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial; background: var(--bg); color: var(--txt); }
+a { color: inherit; text-decoration: none; }
+.container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+.card { background: rgba(17,24,39,0.75); border: 1px solid rgba(148,163,184,0.15); border-radius: 18px; padding: 16px; backdrop-filter: blur(8px); }
+.grid { display: grid; gap: 16px; }
+.grid-3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.grid-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+@media (max-width: 980px){ .grid-3 { grid-template-columns: 1fr; } .grid-2{ grid-template-columns: 1fr; } }
+.row { display:flex; gap:12px; align-items:center; justify-content:space-between; }
+.btn { background: rgba(34,197,94,0.15); border:1px solid rgba(34,197,94,0.35); color: var(--txt); padding:10px 12px; border-radius: 14px; cursor:pointer; }
+.btn.secondary { background: rgba(148,163,184,0.12); border:1px solid rgba(148,163,184,0.25); }
+.input { width:100%; padding:10px 12px; border-radius: 14px; border:1px solid rgba(148,163,184,0.2); background: rgba(2,6,23,0.6); color: var(--txt); outline:none;}
+.h1 { font-size: 22px; font-weight: 700; }
+.muted { color: var(--muted); }
+.badge { padding:4px 10px; border-radius: 999px; border:1px solid rgba(148,163,184,0.25); background: rgba(2,6,23,0.35); font-size: 12px; }
+.kpi { font-size: 28px; font-weight: 800; }
+.table { width:100%; border-collapse: collapse; }
+.table th, .table td { border-bottom: 1px solid rgba(148,163,184,0.15); padding: 10px 8px; text-align: right; }
+.hr { height: 1px; background: rgba(148,163,184,0.15); margin: 12px 0; }

@@ -1,0 +1,15 @@
+# OPTIONAL: Remote Terraform state (recommended)
+#
+# 1) Create S3 bucket and DynamoDB table (for state locking)
+# 2) Copy this file to backend.tf and set your values
+# 3) Run: terraform init
+#
+terraform {
+  backend "s3" {
+    bucket         = "REPLACE_ME_STATE_BUCKET"
+    key            = "wiqayah-os/prod/terraform.tfstate"
+    region         = "me-central-1"
+    dynamodb_table = "REPLACE_ME_DDB_TABLE"
+    encrypt        = true
+  }
+}

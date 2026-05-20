@@ -1,0 +1,88 @@
+version: 1
+scope: Wiqayah Decision OS
+standards:
+  nist_ai_rmf: NIST.AI.100-1 (AI RMF 1.0)
+  owasp_llm_top10: OWASP Top 10 for LLM Applications
+  pdpl: Saudi Personal Data Protection Law (SDAIA) + Implementing Regulations
+log_classes:
+  - name: decision_trace
+    purpose: Immutable audit trail for decisions/matrices (who/what/when/why)
+    fields:
+      - ref_type
+      - ref_id
+      - event_type
+      - actor
+      - payload_json
+      - created_at
+    sensitivity: medium
+    pdpl_notes: Avoid embedding personal identifiers in payload_json; store references instead.
+    retention_days: 3650
+    access:
+      roles_read: [viewer, planner, heritage, architect, reviewer, admin]
+      roles_write: [planner, reviewer, admin]
+    controls:
+      - tamper_evidence: sha256 chain (future)
+      - least_privilege: rbac enforced at API
+      - export: evidence_pack captures trace subset
+  - name: llm_prompts_outputs
+    purpose: Safe observability for any AI assistants (prompt injection, output monitoring)
+    sensitivity: high
+    pdpl_notes: Must redact PII; keep minimal context; prefer token/feature logs over raw text.
+    retention_days: 90
+    access:
+      roles_read: [ops, admin]
+      roles_write: [ops, admin]
+    controls:
+      - prompt_injection_defense: system prompts locked; tool allowlists
+      - output_validation: schema validation + escaping
+      - secrets_protection: never log secrets; scrub headers/tokens
+  - name: data_access_audit
+    purpose: PDPL accountability: who accessed what record and why
+    sensitivity: high
+    retention_days: 3650
+    access:
+      roles_read: [ops, admin]
+      roles_write: [system]
+    controls:
+      - immutable_store: append-only
+      - reason_codes: required for export actions
+      - alerts: unusual access patterns
+ai_risk_controls_mapping:
+  nist_ai_rmf_functions:
+    MAP:
+      - inventory_ai_systems
+      - context_of_use
+      - impact_assessment
+    MEASURE:
+      - test_validation
+      - monitoring
+      - incident_response_readiness
+    MANAGE:
+      - risk_treatment
+      - change_management
+      - rollback
+    GOVERN:
+      - policies_roles_accountability
+      - documentation_transparency
+      - continuous_improvement
+  owasp_llm_top10_mitigations:
+    LLM01_prompt_injection:
+      - tool_allowlist
+      - input_sanitization
+      - instruction_hierarchy
+    LLM02_insecure_output_handling:
+      - schema_validation
+      - escaping_rendering
+      - least_privilege_tools
+    LLM06_sensitive_information_disclosure:
+      - pii_redaction
+      - data_minimization
+      - access_controls
+    LLM10_model_theft:
+      - rate_limit
+      - authn_authz
+      - watermarking_signatures (future)
+pdpl_minimization_rules:
+  - Do not store national IDs, phone numbers, or emails in AI logs.
+  - If user identity is needed: store user_id (internal) and role only.
+  - Evidence packs must exclude raw secrets/tokens; include references to records.

@@ -1,0 +1,118 @@
+name: wiqayah-os
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      DB_SCHEMA_MODE: create
+      POSTGRES_DB: wiqayah
+      POSTGRES_USER: wiqayah
+      POSTGRES_PASSWORD: wiqayah
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  keycloak:
+    build:
+      context: ./infra/keycloak
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/wiqayah
+      KC_DB_USERNAME: wiqayah
+      KC_DB_PASSWORD: wiqayah
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_PROXY_HEADERS: xforwarded
+      KC_HOSTNAME_STRICT: "false"
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  api:
+    build:
+      context: ./services/api
+    environment:
+      DB_SCHEMA_MODE: create
+      POSTGRES_DB: wiqayah
+      POSTGRES_USER: wiqayah
+      POSTGRES_PASSWORD: wiqayah
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      OIDC_ISSUER_URL: http://localhost:8080/auth/realms/wiqayah
+      OIDC_DISCOVERY_URL: http://keycloak:8080/auth/realms/wiqayah
+      OIDC_JWKS_URL: http://keycloak:8080/auth/realms/wiqayah/protocol/openid-connect/certs
+      INTERNAL_SHARED_SECRET: ${INTERNAL_SHARED_SECRET:-change-me-internal}
+      ENABLE_DEV_SEED: "true"
+      CORS_ALLOW_ORIGINS: http://localhost:3000
+      STORAGE_DIR: /data/uploads
+      METRICS_ENABLED: "true"
+      METRICS_PROTECT: "false"
+      INTERNAL_INGEST_RATE_LIMIT: "240/second"
+      # OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"  # optional
+      # OTEL_SERVICE_NAME: "wiqayah-api"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data/uploads:/data/uploads
+    depends_on:
+      - postgres
+      - keycloak
+
+  worker:
+    build:
+      context: ./services/worker
+    environment:
+      MQTT_BROKER: mosquitto
+      MQTT_PORT: 1883
+      MQTT_TOPIC_PREFIX: wiqayah/obs
+      API_INTERNAL_BASE: http://api:8000
+      INTERNAL_SHARED_SECRET: ${INTERNAL_SHARED_SECRET:-change-me-internal}
+      METRICS_ENABLED: "true"
+      WORKER_METRICS_PORT: 9100
+      MQTT_QOS: 1
+      # MQTT_TLS: "false"
+      # MQTT_USERNAME: ""
+      # MQTT_PASSWORD: ""
+    depends_on:
+      - mosquitto
+      - api
+
+
+  prometheus:
+    image: prom/prometheus:v2.50.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - api
+      - worker
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        # API base is the host (requests use /api/...)
+        NEXT_PUBLIC_API_BASE: http://localhost:8000
+        NEXT_PUBLIC_KEYCLOAK_URL: http://localhost:8080/auth
+        NEXT_PUBLIC_KEYCLOAK_REALM: wiqayah
+        NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: wiqayah-web
+        NEXT_PUBLIC_ENABLE_DEV_SEED: "true"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+      - keycloak
+
+volumes:
+  pgdata:
